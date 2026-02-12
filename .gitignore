@@ -183,7 +183,10 @@ DocProject/Help/Html2
 DocProject/Help/html
 
 # Click-Once directory
-publish/
+publish*/
+
+# Error logs
+error_log.txt
 
 # Publish Web Output
 *.[Pp]ublish.xml

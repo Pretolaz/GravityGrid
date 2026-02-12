@@ -48,16 +48,27 @@ namespace GravityGrid
 
         private void SetupTrayIcon()
         {
-            string iconPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icon.ico");
+            System.Drawing.Icon trayIcon;
+            try 
+            {
+                var iconUri = new Uri("pack://application:,,,/icon.ico");
+                var streamInfo = System.Windows.Application.GetResourceStream(iconUri);
+                using (var stream = streamInfo.Stream)
+                {
+                    trayIcon = new System.Drawing.Icon(stream);
+                }
+            }
+            catch 
+            {
+                trayIcon = System.Drawing.SystemIcons.Application;
+            }
+
             _notifyIcon = new NotifyIcon
             {
-                Icon = System.IO.File.Exists(iconPath) ? new System.Drawing.Icon(iconPath) : System.Drawing.SystemIcons.Application,
+                Icon = trayIcon,
                 Text = "GravityGrid",
                 Visible = true
             };
-            
-            // Log para debug se necessário
-            if (!System.IO.File.Exists(iconPath)) System.IO.File.AppendAllText("error_log.txt", "\n[Icon Warning] icon.ico não encontrado em: " + iconPath);
             _notifyIcon.DoubleClick += (s, e) => { Show(); WindowState = WindowState.Normal; };
             
             var contextMenu = new ContextMenuStrip();
@@ -98,6 +109,9 @@ namespace GravityGrid
             
             // Iniciar oculto na bandeja como solicitado
             this.Hide();
+
+            // Mensagem de boas-vindas e instrução de uso
+            ShowTrayToast("GravityGrid Ativo", "O aplicativo está rodando na bandeja. Use Ctrl+Alt+G para abrir as configurações.");
         }
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
