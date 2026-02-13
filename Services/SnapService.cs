@@ -11,6 +11,7 @@ namespace GravityGrid.Services
         private NativeMethods.WinEventDelegate _winEventDelegate;
         private readonly SnapOverlayWindow _overlay;
         private IntPtr _currentDraggingHwnd;
+        private bool _isMovingOnly;
         private readonly MonitorService _monitorService = new MonitorService();
 
         public SnapService()
@@ -47,10 +48,11 @@ namespace GravityGrid.Services
             if (eventType == NativeMethods.EVENT_SYSTEM_MOVESIZESTART)
             {
                 _currentDraggingHwnd = hwnd;
+                _isMovingOnly = CheckIfDraggingByTitleBar(hwnd);
             }
             else if (eventType == 0x800B) // EVENT_OBJECT_LOCATIONCHANGE
             {
-                if (_currentDraggingHwnd == hwnd)
+                if (_currentDraggingHwnd == hwnd && _isMovingOnly)
                 {
                     UpdateOverlay(hwnd);
                 }
@@ -59,11 +61,27 @@ namespace GravityGrid.Services
             {
                 if (hwnd == _currentDraggingHwnd)
                 {
-                    HandleSnap(hwnd);
+                    if (_isMovingOnly)
+                    {
+                        HandleSnap(hwnd);
+                    }
                     _overlay.Hide();
                     _currentDraggingHwnd = IntPtr.Zero;
+                    _isMovingOnly = false;
                 }
             }
+        }
+
+        private bool CheckIfDraggingByTitleBar(IntPtr hwnd)
+        {
+            if (NativeMethods.GetCursorPos(out var pt))
+            {
+                // WM_NCHITTEST espera as coordenadas em um único LPARAM (Y no high word, X no low word)
+                IntPtr lParam = (IntPtr)((pt.Y << 16) | (pt.X & 0xFFFF));
+                IntPtr result = NativeMethods.SendMessage(hwnd, NativeMethods.WM_NCHITTEST, IntPtr.Zero, lParam);
+                return result.ToInt32() == NativeMethods.HTCAPTION;
+            }
+            return false;
         }
 
         private void UpdateOverlay(IntPtr hwnd)

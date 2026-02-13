@@ -97,5 +97,11 @@ namespace GravityGrid.Native
         public const uint MOD_CONTROL = 0x0002;
         public const uint MOD_SHIFT = 0x0004;
         public const uint MOD_WIN = 0x0008;
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
+
+        public const int WM_NCHITTEST = 0x0084;
+        public const int HTCAPTION = 2;
     }
 }
